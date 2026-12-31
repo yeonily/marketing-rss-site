@@ -121,7 +121,8 @@
     if (error && error.status === 429) {
       setLoginStatus("요청이 너무 잦습니다. 잠시 후 다시 시도해 주세요.");
       startCooldown();
-    } else if (error && (error.name === "AuthRetryableFetchError" || error.status === 0)) {
+    // 서버의 5xx 오류도 이름이 같으므로, 응답 코드가 없을 때만 연결 문제로 본다.
+    } else if (error && !error.status && error.name === "AuthRetryableFetchError") {
       setLoginStatus("서버에 연결하지 못했습니다. 인터넷 연결을 확인하고 다시 시도해 주세요.");
       button.disabled = false;
       button.textContent = "로그인 링크 받기";
