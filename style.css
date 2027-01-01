@@ -121,3 +121,4 @@ a { color: inherit; text-underline-offset: .2em; }
 }
 .article-body { position: relative; }
 .level .sr-only { position: absolute; }
+.article-summary { margin-top: .25rem; font-size: .9375rem; line-height: 1.6; }

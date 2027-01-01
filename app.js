@@ -1,13 +1,13 @@
 (function () {
   "use strict";
 
-  var CATEGORIES = ["마케팅 뉴스", "업계 동향", "시장 변화"];
+  var EDITION = "personal";
   var LEVEL_CLASS = { "높음": "high", "보통": "mid", "낮음": "low" };
-  var COLUMNS = "id,category,title,link,source,published_at,importance,importance_level,tags,duplicate_of";
+  var COLUMNS = "id,category,title,link,source,published_at,importance,importance_level,tags,duplicate_of,summary";
   var PAGE_SIZE = 1000;
   var COOLDOWN_SECONDS = 60;
-  var SENT_MESSAGE = "등록된 팀원이면 로그인 링크가 도착합니다. 메일함(스팸함 포함)을 확인하세요.";
-  var EMPTY_MESSAGE = "표시할 기사가 없습니다. 팀원 등록 여부를 관리자에게 확인하세요.";
+  var SENT_MESSAGE = "등록된 이메일이면 로그인 링크가 도착합니다. 메일함(스팸함 포함)을 확인하세요.";
+  var EMPTY_MESSAGE = "표시할 기사가 없습니다. 기간을 늘려 보거나 로그인한 이메일이 등록되어 있는지 확인하세요.";
 
   var client = null;
   var userId = null;
@@ -180,6 +180,7 @@
     for (;;) {
       var result = await client.from("news_articles")
         .select(COLUMNS)
+        .eq("edition", EDITION)
         .gte("published_at", since)
         .order("published_at", { ascending: false })
         .order("id", { ascending: false })
@@ -258,6 +259,7 @@
       select.add(new Option(t, t));
     });
     select.value = filters.tag;
+    select.closest("label").hidden = tags.size === 0;
   }
 
   // 분류를 제외한 조건. 분류 탭의 건수를 세는 데에도 쓴다.
@@ -266,15 +268,27 @@
     if (filters.tag && tagsOf(group.main).indexOf(filters.tag) === -1) return false;
     if (filters.query) {
       return [group.main].concat(group.others).some(function (row) {
-        return ((row.title || "") + "\n" + (row.source || "")).toLowerCase().indexOf(filters.query) !== -1;
+        return ((row.title || "") + "\n" + (row.summary || "") + "\n" + (row.source || "")).toLowerCase().indexOf(filters.query) !== -1;
       });
     }
     return true;
   }
 
+  // 분류 이름은 공개 코드에 적지 않고, 불러온 기사에서 먼저 저장된 순서로 만든다.
+  function categories() {
+    var first = new Map();
+    groups.forEach(function (g) {
+      var name = g.main.category;
+      if (name && (!first.has(name) || g.main.id < first.get(name))) first.set(name, g.main.id);
+    });
+    var names = Array.from(first.keys()).sort(function (a, b) { return first.get(a) - first.get(b); });
+    if (filters.category && names.indexOf(filters.category) === -1) names.push(filters.category);
+    return names;
+  }
+
   function renderTabs(candidates) {
     var active = document.activeElement && document.activeElement.dataset.category;
-    var buttons = [""].concat(CATEGORIES).map(function (category) {
+    var buttons = [""].concat(categories()).map(function (category) {
       var count = category
         ? candidates.filter(function (g) { return g.main.category === category; }).length
         : candidates.length;
@@ -339,7 +353,9 @@
     var meta = el("p", "meta");
     meta.append(el("span", "source", row.source || "언론사 미상"), dateNode(row));
     if (!filters.category) meta.append(el("span", "", row.category || ""));
-    body.append(heading, meta);
+    body.append(heading);
+    if (row.summary) body.append(el("p", "article-summary", row.summary));
+    body.append(meta);
 
     var tags = tagsOf(row);
     if (tags.length) {
