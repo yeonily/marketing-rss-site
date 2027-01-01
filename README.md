@@ -14,3 +14,5 @@
 ## 로컬 미리보기
 이 폴더에서 `python -m http.server 8000` 실행 후 `http://localhost:8000/dev-preview.html`
 (`?state=login`, `?state=empty`, `?state=error`). `dev-preview.html`, `dev-mock.js` 는 커밋되지 않습니다.
+
+`app.js`, `style.css`, `config.js`를 고치면 `index.html`의 `?v=` 값도 바꿔야 브라우저가 새 파일을 바로 받습니다.
